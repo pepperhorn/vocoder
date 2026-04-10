@@ -1,0 +1,312 @@
+/* ══════════════════════════════════════════════
+   VOCODER // SIGNAL LAB 2049
+   Tyrell Corp aesthetic — Blade Runner neon
+   ══════════════════════════════════════════════ */
+
+:root {
+  --ink: #05030e;
+  --obsidian: #0b0818;
+  --phosphor: #15f7ff;
+  --magenta: #ff2e88;
+  --amber: #ffa94d;
+  --violet: #8a2be2;
+  --bone: #e6f0ff;
+  --glow-sm: 0 0 6px;
+  --glow-md: 0 0 14px;
+  --glow-lg: 0 0 30px;
+  --font-display: 'Chakra Petch', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Scanline overlay ── */
+.scanlines::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+}
+
+/* ── Grain overlay (SVG fractal noise) ── */
+.grain::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 256px 256px;
+}
+
+/* ── Neon text glow ── */
+.neon-text-cyan {
+  color: var(--phosphor);
+  text-shadow:
+    var(--glow-sm) var(--phosphor),
+    var(--glow-md) rgba(21, 247, 255, 0.4);
+}
+
+.neon-text-magenta {
+  color: var(--magenta);
+  text-shadow:
+    var(--glow-sm) var(--magenta),
+    var(--glow-md) rgba(255, 46, 136, 0.4);
+}
+
+.neon-text-amber {
+  color: var(--amber);
+  text-shadow:
+    var(--glow-sm) var(--amber),
+    var(--glow-md) rgba(255, 169, 77, 0.4);
+}
+
+/* ── Neon box glow ── */
+.neon-border-cyan {
+  border: 1px solid var(--phosphor);
+  box-shadow:
+    inset var(--glow-sm) rgba(21, 247, 255, 0.15),
+    var(--glow-sm) rgba(21, 247, 255, 0.3),
+    var(--glow-md) rgba(21, 247, 255, 0.15);
+}
+
+.neon-border-magenta {
+  border: 1px solid var(--magenta);
+  box-shadow:
+    inset var(--glow-sm) rgba(255, 46, 136, 0.15),
+    var(--glow-sm) rgba(255, 46, 136, 0.3),
+    var(--glow-md) rgba(255, 46, 136, 0.15);
+}
+
+.neon-border-amber {
+  border: 1px solid var(--amber);
+  box-shadow:
+    inset var(--glow-sm) rgba(255, 169, 77, 0.15),
+    var(--glow-sm) rgba(255, 169, 77, 0.3),
+    var(--glow-md) rgba(255, 169, 77, 0.15);
+}
+
+/* ── Panel ── */
+.panel {
+  background: var(--obsidian);
+  border: 1px solid rgba(138, 43, 226, 0.2);
+  border-radius: 6px;
+}
+
+/* ── CRT bezel ── */
+.crt-bezel {
+  border-radius: 12px;
+  background: linear-gradient(145deg, #0e0a1a, #060311);
+  padding: 6px;
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.8),
+    0 0 20px rgba(21, 247, 255, 0.08),
+    0 0 60px rgba(21, 247, 255, 0.03);
+}
+
+.crt-screen {
+  border-radius: 8px;
+  background: #020108;
+  position: relative;
+  overflow: hidden;
+}
+
+/* CRT curvature vignette */
+.crt-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Keyframes ── */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  92% { opacity: 1; }
+  93% { opacity: 0.8; }
+  94% { opacity: 1; }
+  96% { opacity: 0.9; }
+  97% { opacity: 1; }
+}
+
+@keyframes bulb-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.15); }
+}
+
+@keyframes boot-line {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* ── LED indicator ── */
+.led-on {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--phosphor);
+  box-shadow:
+    0 0 4px var(--phosphor),
+    0 0 10px rgba(21, 247, 255, 0.5);
+}
+
+.led-off {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #1a1528;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Arm button ── */
+.btn-arm {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  transition: all 0.2s ease;
+}
+
+.btn-arm:hover {
+  box-shadow:
+    0 0 20px rgba(255, 46, 136, 0.4),
+    0 0 40px rgba(255, 46, 136, 0.15);
+}
+
+/* ── Knob styling ── */
+.knob {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3a3055, #1a1228);
+  border: 2px solid rgba(138, 43, 226, 0.3);
+  cursor: grab;
+  position: relative;
+}
+
+.knob::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 14px;
+  background: var(--bone);
+  border-radius: 2px;
+  cursor: grab;
+}
+
+/* ── Pedal enclosure ── */
+.pedal-box {
+  border-radius: 8px;
+  transition: all 0.25s ease;
+}
+
+.pedal-box.disabled {
+  opacity: 0.4;
+  filter: saturate(0.2);
+}
+
+.pedal-box:hover {
+  transform: translateY(-2px);
+}
+
+/* ── Keyboard hint keys ── */
+.kbd-key {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  min-width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--obsidian);
+  border: 1px solid rgba(138, 43, 226, 0.25);
+  color: var(--bone);
+  transition: all 0.1s ease;
+}
+
+.kbd-key.active {
+  background: var(--violet);
+  border-color: var(--phosphor);
+  box-shadow: 0 0 8px rgba(138, 43, 226, 0.5);
+  color: white;
+}
+
+.kbd-key.black-key {
+  background: #12091e;
+  border-color: rgba(138, 43, 226, 0.15);
+  height: 22px;
+  font-size: 9px;
+}
+
+.kbd-key.black-key.active {
+  background: var(--magenta);
+  border-color: var(--magenta);
+}
+
+/* ── Chromatic aberration on logo ── */
+.chromatic {
+  position: relative;
+}
+.chromatic::before,
+.chromatic::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.chromatic::before {
+  color: var(--phosphor);
+  clip-path: inset(0 0 50% 0);
+  transform: translateX(-1.5px);
+  opacity: 0.7;
+}
+.chromatic::after {
+  color: var(--magenta);
+  clip-path: inset(50% 0 0 0);
+  transform: translateX(1.5px);
+  opacity: 0.7;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--ink);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(138, 43, 226, 0.3);
+  border-radius: 3px;
+}
