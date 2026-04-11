@@ -7,7 +7,7 @@ import { DeviceBar } from './components/DeviceBar';
 import { KeyboardHint } from './components/KeyboardHint';
 
 function App() {
-  const { engine, ready, arm, noteOn, noteOff } = useAudioEngine();
+  const { engine, ready, arm, noteOn, noteOff, setMic } = useAudioEngine();
 
   useComputerKeyboard({ noteOn, noteOff });
   const { inputs: midiInputs, enabled: midiEnabled } = useWebMidi({ noteOn, noteOff });
@@ -36,6 +36,8 @@ function App() {
         ready={ready}
         midiInputs={midiInputs.map((i) => ({ id: i.id, name: i.name }))}
         midiEnabled={midiEnabled}
+        micStream={engine?.micStream ?? null}
+        onMicChange={setMic}
       />
 
       {/* Main content */}

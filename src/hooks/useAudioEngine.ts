@@ -6,6 +6,7 @@ export function useAudioEngine() {
   const engineRef = useRef<AudioEngine | null>(null);
   const [ready, setReady] = useState(false);
   const effects = useVocoderStore((s) => s.effects);
+  const micGain = useVocoderStore((s) => s.micGain);
 
   const arm = useCallback(async () => {
     if (engineRef.current?.ready) return;
@@ -24,6 +25,13 @@ export function useAudioEngine() {
       engineRef.current.rebuildChain(effects);
     }
   }, [effects]);
+
+  // Sync mic gain from store to engine
+  useEffect(() => {
+    if (engineRef.current?.ready) {
+      engineRef.current.setMicGain(micGain);
+    }
+  }, [micGain, ready]);
 
   const noteOn = useCallback((midi: number, velocity: number) => {
     engineRef.current?.noteOn(midi, velocity);

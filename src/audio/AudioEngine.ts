@@ -19,14 +19,15 @@ export class AudioEngine {
   micGate!: MicGate;
   micStream: MediaStream | null = null;
   micSource: MediaStreamAudioSourceNode | null = null;
+  micInputGain!: GainNode;
   micHPF!: BiquadFilterNode;
   micAnalyser!: AnalyserNode;
   outputAnalyser!: AnalyserNode;
   masterGain!: GainNode;
 
   private fxNodes: Tone.ToneAudioNode[] = [];
-  private fxChainInput!: GainNode;
-  private fxChainOutput!: GainNode;
+  private fxChainInput!: Tone.Gain;
+  private fxChainOutput!: Tone.Gain;
 
   private _ready = false;
   get ready() { return this._ready; }
@@ -50,6 +51,10 @@ export class AudioEngine {
     this.synth.connect(synthOut);
     synthOut.connect(this.vocoder.input);
 
+    // Mic input gain — user controllable
+    this.micInputGain = this.ctx.createGain();
+    this.micInputGain.gain.value = 1.0;
+
     // Mic HPF — remove rumble below 80Hz
     this.micHPF = this.ctx.createBiquadFilter();
     this.micHPF.type = 'highpass';
@@ -64,28 +69,30 @@ export class AudioEngine {
     // Gate
     this.micGate = new MicGate(this.ctx);
 
-    // FX chain in/out
-    this.fxChainInput = this.ctx.createGain();
-    this.fxChainOutput = this.ctx.createGain();
+    // FX chain in/out — Tone.Gain instances so they bridge cleanly with Tone effects
+    this.fxChainInput = new Tone.Gain(1);
+    this.fxChainOutput = new Tone.Gain(1);
 
-    // Output analyser (for FFT bars)
-    this.outputAnalyser = this.ctx.createAnalyser();
+    // Output analyser (for FFT bars) — raw sac AnalyserNode created via Tone's context
+    // so it's in the same tracking namespace as Tone nodes.
+    this.outputAnalyser = Tone.getContext().createAnalyser() as unknown as AnalyserNode;
     this.outputAnalyser.fftSize = 2048;
     this.outputAnalyser.smoothingTimeConstant = 0.85;
 
-    // Master
-    this.masterGain = this.ctx.createGain();
+    // Master gain — also via Tone's context
+    this.masterGain = Tone.getContext().createGain() as unknown as GainNode;
     this.masterGain.gain.value = 0.8;
 
-    // Wire: vocoder.output → gate → fxChainInput → ... → fxChainOutput → outputAnalyser → master → destination
-    this.vocoder.output.connect(this.micGate.input);
-    this.micGate.output.connect(this.fxChainInput);
-    this.fxChainInput.connect(this.fxChainOutput); // direct pass initially
-    this.fxChainOutput.connect(this.outputAnalyser);
+    // Wire: vocoder.output → fxChainInput → ... → fxChainOutput → outputAnalyser → master → destination
+    // Gate bypassed — vocoder envelope followers naturally silence the carrier
+    // when there's no mic input (each band's gain is driven by its mic-band envelope).
+    // Use Tone.connect() for cross-boundary (sac ↔ Tone) connections.
+    Tone.connect(this.vocoder.output, this.fxChainInput);
+    this.fxChainInput.connect(this.fxChainOutput); // Tone → Tone direct passthrough
+    Tone.connect(this.fxChainOutput, this.outputAnalyser);
     this.outputAnalyser.connect(this.masterGain);
-    this.masterGain.connect(this.ctx.destination);
+    Tone.connect(this.masterGain, Tone.getDestination());
 
-    this.micGate.start();
     this._ready = true;
   }
 
@@ -109,10 +116,17 @@ export class AudioEngine {
     this.micStream = await navigator.mediaDevices.getUserMedia(constraints);
     this.micSource = this.ctx.createMediaStreamSource(this.micStream);
 
-    // mic → HPF → analyser → vocoder modulator
-    this.micSource.connect(this.micHPF);
+    // mic → inputGain → HPF → analyser → vocoder modulator
+    this.micSource.connect(this.micInputGain);
+    this.micInputGain.connect(this.micHPF);
     this.micHPF.connect(this.micAnalyser);
     this.micAnalyser.connect(this.vocoder.modulator);
+  }
+
+  setMicGain(value: number) {
+    if (this.micInputGain) {
+      this.micInputGain.gain.value = Math.max(0, Math.min(2, value));
+    }
   }
 
   noteOn(midi: number, velocity: number) {
@@ -132,8 +146,8 @@ export class AudioEngine {
    * Uses a short crossfade to avoid clicks.
    */
   rebuildChain(effects: EffectNode[]) {
-    // Disconnect old chain
-    this.fxChainInput.disconnect();
+    // Disconnect old chain — Tone-style disconnect (no args = disconnect all)
+    try { this.fxChainInput.disconnect(); } catch { /* ok */ }
     this.fxNodes.forEach(n => {
       try { n.disconnect(); } catch { /* already disconnected */ }
       try { n.dispose(); } catch { /* best effort */ }
@@ -144,6 +158,7 @@ export class AudioEngine {
     const enabledEffects = effects.filter(e => e.enabled);
 
     if (enabledEffects.length === 0) {
+      // Direct passthrough: fxChainInput → fxChainOutput
       this.fxChainInput.connect(this.fxChainOutput);
       return;
     }
@@ -151,21 +166,13 @@ export class AudioEngine {
     const nodes = enabledEffects.map(e => createToneEffect(e.type, e.params));
     this.fxNodes = nodes;
 
-    // Wire: fxChainInput → node[0]
-    // We need to go through Tone's connection system
-    // fxChainInput is a raw AudioNode, Tone nodes have .input
-    const firstNode = nodes[0];
-    this.fxChainInput.connect((firstNode as unknown as { input: AudioNode }).input ?? (firstNode as unknown as AudioNode));
-
-    // Wire nodes in series
+    // Wire: fxChainInput → node[0] → node[1] → ... → node[n] → fxChainOutput
+    // All Tone-to-Tone, uses Tone's connect which handles sac wrapping
+    this.fxChainInput.connect(nodes[0]);
     for (let i = 0; i < nodes.length - 1; i++) {
       nodes[i].connect(nodes[i + 1]);
     }
-
-    // Last node → fxChainOutput (raw AudioNode)
-    const lastNode = nodes[nodes.length - 1];
-    const lastOutput = (lastNode as unknown as { output: AudioNode }).output ?? lastNode;
-    (lastOutput as unknown as AudioNode).connect(this.fxChainOutput);
+    nodes[nodes.length - 1].connect(this.fxChainOutput);
   }
 
   /** Update a single effect parameter */

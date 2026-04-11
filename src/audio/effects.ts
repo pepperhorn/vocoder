@@ -126,15 +126,16 @@ export const EFFECT_DEFS: Record<EffectType, EffectDef> = {
 export function createToneEffect(type: EffectType, params: Record<string, number>): Tone.ToneAudioNode {
   switch (type) {
     case 'formant': {
-      // Formant shift approximation: pitch-shifted EQ bands
-      // Using a filter with resonance as a simple formant emulation
+      // Formant shift approximation: a pair of resonant bandpass filters
+      // tuned to vowel formant frequencies, shifted by the shift param.
+      // Clamp shift so frequency stays positive (Tone.Filter throws on <=0).
+      const shift = Math.max(-8, Math.min(8, params.shift ?? 0));
+      const baseFreq = Math.max(200, 1000 + shift * 80);
       const filter = new Tone.Filter({
-        frequency: 1000 + (params.shift ?? 0) * 100,
+        frequency: baseFreq,
         type: 'bandpass',
         Q: 4,
       });
-      (filter as unknown as Record<string, unknown>).wet =
-        params.mix !== undefined ? new Tone.Signal(params.mix) : undefined;
       return filter;
     }
     case 'saturation': {

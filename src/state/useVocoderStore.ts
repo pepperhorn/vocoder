@@ -8,6 +8,7 @@ interface VocoderState {
   armed: boolean;
   micDeviceId: string | null;
   midiDeviceId: string | null;
+  micGain: number; // 0..2 input gain multiplier
 
   // MIDI keyboard state
   octave: number;
@@ -21,6 +22,7 @@ interface VocoderState {
   setArmed: (armed: boolean) => void;
   setMicDevice: (id: string | null) => void;
   setMidiDevice: (id: string | null) => void;
+  setMicGain: (g: number) => void;
   setOctave: (oct: number) => void;
   setVelocity: (vel: number) => void;
   addNote: (midi: number) => void;
@@ -50,6 +52,7 @@ export const useVocoderStore = create<VocoderState>((set) => ({
   armed: false,
   micDeviceId: null,
   midiDeviceId: null,
+  micGain: 0.1,
   octave: 3,
   velocity: 100,
   activeNotes: new Set<number>(),
@@ -58,6 +61,7 @@ export const useVocoderStore = create<VocoderState>((set) => ({
   setArmed: (armed) => set({ armed }),
   setMicDevice: (id) => set({ micDeviceId: id }),
   setMidiDevice: (id) => set({ midiDeviceId: id }),
+  setMicGain: (g) => set({ micGain: Math.max(0, Math.min(2, g)) }),
   setOctave: (oct) => set({ octave: Math.max(0, Math.min(8, oct)) }),
   setVelocity: (vel) => set({ velocity: Math.max(10, Math.min(127, vel)) }),
 
