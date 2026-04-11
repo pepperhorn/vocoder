@@ -49,8 +49,9 @@ export function DeviceBar({ onArm, ready: _ready, midiInputs, midiEnabled, micSt
           className="btn-arm px-5 py-2 rounded-full text-sm"
           style={{
             color: 'var(--magenta)',
+            borderWidth: '1px',
+            borderStyle: 'solid',
             borderColor: armed ? 'var(--magenta)' : 'rgba(255,46,136,0.3)',
-            border: '1px solid',
             background: armed ? 'rgba(255, 46, 136, 0.15)' : 'rgba(255, 46, 136, 0.05)',
             boxShadow: armed
               ? '0 0 15px rgba(255,46,136,0.3), inset 0 0 10px rgba(255,46,136,0.1)'
