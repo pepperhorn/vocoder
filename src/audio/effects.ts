@@ -11,6 +11,7 @@ export interface EffectParam {
   max: number;
   step: number;
   default: number;
+  control?: 'knob' | 'step-slider';
 }
 
 export interface EffectDef {
@@ -35,7 +36,7 @@ export const EFFECT_DEFS: Record<EffectType, EffectDef> = {
     defaultVisual: 'pedal',
     color: '#00d4aa',
     params: {
-      pitch: { label: 'Pitch', min: -12, max: 12, step: 1, default: 12 },
+      pitch: { label: 'Pitch', min: -12, max: 12, step: 1, default: 12, control: 'step-slider' },
       mix: { label: 'Mix', min: 0, max: 1, step: 0.01, default: 0.5 },
     },
   },

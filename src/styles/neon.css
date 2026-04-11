@@ -201,28 +201,6 @@ html, body, #root {
     0 0 40px rgba(255, 46, 136, 0.15);
 }
 
-/* ── Knob styling ── */
-.knob {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #3a3055, #1a1228);
-  border: 2px solid rgba(138, 43, 226, 0.3);
-  cursor: grab;
-  position: relative;
-}
-
-.knob::-webkit-slider-thumb {
-  appearance: none;
-  width: 4px;
-  height: 14px;
-  background: var(--bone);
-  border-radius: 2px;
-  cursor: grab;
-}
-
 /* ── Pedal enclosure ── */
 .pedal-box {
   border-radius: 8px;

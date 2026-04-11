@@ -1,8 +1,50 @@
 import type { EffectNode } from '../types';
-import { EFFECT_DEFS } from '../audio/effects';
+import { EFFECT_DEFS, type EffectParam } from '../audio/effects';
 import { useVocoderStore } from '../state/useVocoderStore';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Knob } from './Knob';
+import { StepSlider } from './StepSlider';
+
+function ParamControl({
+  paramKey,
+  param,
+  value,
+  color,
+  onChange,
+}: {
+  paramKey: string;
+  param: EffectParam;
+  value: number;
+  color: string;
+  onChange: (key: string, value: number) => void;
+}) {
+  const v = value ?? param.default;
+  if (param.control === 'step-slider') {
+    return (
+      <StepSlider
+        value={v}
+        min={param.min}
+        max={param.max}
+        step={param.step}
+        label={param.label}
+        color={color}
+        onChange={(next) => onChange(paramKey, next)}
+      />
+    );
+  }
+  return (
+    <Knob
+      value={v}
+      min={param.min}
+      max={param.max}
+      step={param.step}
+      label={param.label}
+      color={color}
+      onChange={(next) => onChange(paramKey, next)}
+    />
+  );
+}
 
 interface EffectPedalProps {
   effect: EffectNode;
@@ -117,22 +159,17 @@ function PedalVisual({ effect, def, onToggle, onRemove, onParamChange, onToggleV
         </span>
       </button>
 
-      {/* Knobs */}
-      <div className="knobs-row flex flex-wrap gap-2 justify-center">
+      {/* Controls */}
+      <div className="knobs-row flex flex-wrap gap-2 justify-center items-end w-full">
         {paramEntries.map(([key, param]) => (
-          <div key={key} className="knob-group flex flex-col items-center gap-0.5">
-            <input
-              type="range"
-              min={param.min}
-              max={param.max}
-              step={param.step}
-              value={effect.params[key] ?? param.default}
-              onChange={(e) => onParamChange(key, parseFloat(e.target.value))}
-              className="knob"
-              title={`${param.label}: ${effect.params[key]?.toFixed(2) ?? param.default}`}
-            />
-            <span className="text-[8px] opacity-50 uppercase">{param.label}</span>
-          </div>
+          <ParamControl
+            key={key}
+            paramKey={key}
+            param={param}
+            value={effect.params[key]}
+            color={def.color}
+            onChange={onParamChange}
+          />
         ))}
       </div>
 
@@ -235,22 +272,17 @@ function BulbVisual({ effect, def, onToggle, onRemove, onParamChange, onToggleVi
         </span>
       </button>
 
-      {/* Knobs */}
-      <div className="knobs-row flex flex-wrap gap-2 justify-center">
+      {/* Controls */}
+      <div className="knobs-row flex flex-wrap gap-2 justify-center items-end w-full">
         {paramEntries.map(([key, param]) => (
-          <div key={key} className="knob-group flex flex-col items-center gap-0.5">
-            <input
-              type="range"
-              min={param.min}
-              max={param.max}
-              step={param.step}
-              value={effect.params[key] ?? param.default}
-              onChange={(e) => onParamChange(key, parseFloat(e.target.value))}
-              className="knob"
-              title={`${param.label}: ${effect.params[key]?.toFixed(2) ?? param.default}`}
-            />
-            <span className="text-[8px] opacity-50 uppercase">{param.label}</span>
-          </div>
+          <ParamControl
+            key={key}
+            paramKey={key}
+            param={param}
+            value={effect.params[key]}
+            color={def.color}
+            onChange={onParamChange}
+          />
         ))}
       </div>
     </div>
