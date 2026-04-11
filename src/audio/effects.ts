@@ -30,6 +30,15 @@ export const EFFECT_DEFS: Record<EffectType, EffectDef> = {
       mix: { label: 'Mix', min: 0, max: 1, step: 0.01, default: 0.8 },
     },
   },
+  octave: {
+    label: 'Octave',
+    defaultVisual: 'pedal',
+    color: '#00d4aa',
+    params: {
+      pitch: { label: 'Pitch', min: -12, max: 12, step: 1, default: 12 },
+      mix: { label: 'Mix', min: 0, max: 1, step: 0.01, default: 0.5 },
+    },
+  },
   saturation: {
     label: 'Saturator',
     defaultVisual: 'pedal',
@@ -137,6 +146,14 @@ export function createToneEffect(type: EffectType, params: Record<string, number
         Q: 4,
       });
       return filter;
+    }
+    case 'octave': {
+      const shifter = new Tone.PitchShift({
+        pitch: params.pitch ?? 12,
+        windowSize: 0.1,
+      });
+      shifter.wet.value = params.mix ?? 0.5;
+      return shifter;
     }
     case 'saturation': {
       // Chebyshev waveshaper for warm saturation

@@ -1,5 +1,6 @@
 export type EffectType =
   | 'formant'
+  | 'octave'
   | 'saturation'
   | 'distortion'
   | 'bitcrush'
