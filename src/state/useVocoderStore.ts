@@ -39,6 +39,7 @@ interface VocoderState {
 
 const DEFAULT_CHAIN: EffectNode[] = [
   { id: uuid(), type: 'formant', label: 'Formant', enabled: true, params: getDefaultParams('formant'), visual: 'bulb' },
+  { id: uuid(), type: 'octave', label: 'Octave', enabled: false, params: getDefaultParams('octave'), visual: 'pedal' },
   { id: uuid(), type: 'saturation', label: 'Saturator', enabled: true, params: getDefaultParams('saturation'), visual: 'pedal' },
   { id: uuid(), type: 'distortion', label: 'Distortion', enabled: true, params: getDefaultParams('distortion'), visual: 'pedal' },
   { id: uuid(), type: 'bitcrush', label: 'BitCrush', enabled: true, params: getDefaultParams('bitcrush'), visual: 'bulb' },
